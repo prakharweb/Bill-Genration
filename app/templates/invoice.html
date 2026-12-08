@@ -38,13 +38,13 @@ html,body{margin:0;padding:0;background:#e9eef4;color:var(--ink);font-family:Int
 .voucher .meta:first-child span{font-family:var(--serif);font-size:19px}
 
 /* Bill to */
-.bill-row{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:20px;align-items:stretch;margin-top:20px;padding:20px 22px;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;background:var(--soft)}
+.bill-row{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:20px;align-items:stretch;margin-top:20px;padding:20px 22px;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;background:var(--soft)}
 .billto{min-width:0;overflow-wrap:anywhere;align-self:center}
 .billto .client-name{margin:0 0 8px;color:var(--navy);font-family:var(--serif);font-size:20px;font-weight:700}
 .billto p{margin:4px 0;color:var(--body);font-size:11.5px}
 .billto b{color:var(--navy)}
 .qr-wrap{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 6px 18px rgba(11,31,58,.07)}
-.qr-wrap img{display:block;width:156px;height:156px;max-width:156px;max-height:156px;object-fit:contain;padding:5px;border:1px solid #e2e8f0;border-radius:9px;background:#fff}
+.qr-wrap img{display:block;width:210px;height:210px;max-width:210px;max-height:210px;object-fit:contain;padding:5px;border:1px solid #e2e8f0;border-radius:9px;background:#fff}
 .qr-wrap p{max-width:46px;color:var(--navy);font-size:10px;font-weight:800;line-height:1.3;text-transform:uppercase;letter-spacing:.8px}
 
 /* Table */
@@ -101,12 +101,12 @@ html,body{margin:0;padding:0;background:#e9eef4;color:var(--ink);font-family:Int
  .voucher .meta strong{font-size:7.5px}
  .voucher .meta span{font-size:12px}
  .voucher .meta:first-child span{font-size:15px}
- .bill-row{grid-template-columns:minmax(0,1fr) 185px;gap:15px;margin-top:12px;padding:12px 16px;break-inside:avoid;page-break-inside:avoid}
+ .bill-row{grid-template-columns:minmax(0,1fr) 245px;gap:15px;margin-top:12px;padding:12px 16px;break-inside:avoid;page-break-inside:avoid}
  .section-label{font-size:8px;margin-bottom:7px!important}
  .billto .client-name{font-size:16px}
  .billto p{font-size:9.5px;margin:3px 0}
- .qr-wrap{gap:8px;padding:8px;box-shadow:none}
- .qr-wrap img{width:120px;height:120px;max-width:120px;max-height:120px;padding:3px}
+ .qr-wrap{gap:9px;padding:9px;box-shadow:none}
+ .qr-wrap img{width:180px;height:180px;max-width:180px;max-height:180px;padding:3px}
  .qr-wrap p{font-size:8px;max-width:40px}
  .invoice-table{margin-top:16px;border-radius:8px;break-inside:auto;border-spacing:0;height:auto!important}
  .invoice-table thead{display:table-header-group}
@@ -149,7 +149,7 @@ html,body{margin:0;padding:0;background:#e9eef4;color:var(--ink);font-family:Int
     </section>
     <section class="voucher">
       <p class="meta"><strong>Voucher No.</strong><span>{{ i.invoice_no }}</span></p>
-      <p class="meta"><strong>Date</strong><span>{{ i.invoice_date }}</span></p>
+      <p class="meta"><strong>Date</strong><span>{{ i.invoice_date.strftime('%d-%m-%Y') if i.invoice_date and i.invoice_date.strftime is defined else (i.invoice_date[8:10] ~ '-' ~ i.invoice_date[5:7] ~ '-' ~ i.invoice_date[0:4] if i.invoice_date and i.invoice_date|length >= 10 and i.invoice_date[4] == '-' else i.invoice_date) }}</span></p>
       <p class="meta"><strong>Created by</strong><span>{{ i.full_name or i.username }}</span></p>
     </section>
   </div>
