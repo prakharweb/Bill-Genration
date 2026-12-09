@@ -22,7 +22,7 @@
                 <tr>
                     <th>Voucher No.</th><th>Date</th><th>Seller</th><th>Client</th>
                     <th>Candidate</th><th>Amount</th><th>Created By</th>
-                    <th>Remark</th><th>Payment Status</th><th>Invoice Status</th><th>Actions</th>
+                    <th>Remarks (Admin / User)</th><th>Payment Status (Admin / User)</th><th>Invoice Status</th><th>Actions</th>
                 </tr>
             </thead>
             <tbody>
@@ -35,22 +35,48 @@
                     <td>{{ i.candidate_name }}</td>
                     <td>₹{{ "{:,.2f}".format((i.total_amount if i.invoice_type == 'GST' else i.amount) or 0) }}</td>
                     <td>{{ i.full_name or i.username or '—' }}</td>
-                    <td style="min-width:190px;white-space:normal;">
-                        {% if user.role == 'admin' %}
-                        <input form="payment-form-{{ i.id }}" type="text" name="remark" value="{{ i.remark or '' }}" maxlength="2000" placeholder="Add remark" aria-label="Remark for {{ i.invoice_no }}" style="width:100%;min-width:150px;padding:7px;border:1px solid #cbd5e1;border-radius:6px;">
-                        {% else %}{{ i.remark or '—' }}{% endif %}
+                    <td style="min-width:260px;white-space:normal;">
+                        <div style="margin-bottom:9px;">
+                            <strong style="display:block;font-size:12px;color:#334155;">Remark by Admin{% if i.remark_admin_by_name %} · {{ i.remark_admin_by_name }}{% endif %}</strong>
+                            {% if user.role == 'admin' %}
+                            <input form="payment-form-{{ i.id }}" type="text" name="remark" value="{{ i.remark_admin or '' }}" maxlength="2000" placeholder="Admin remark" aria-label="Admin remark for {{ i.invoice_no }}" style="width:100%;min-width:190px;padding:7px;border:1px solid #cbd5e1;border-radius:6px;">
+                            {% else %}<div>{{ i.remark_admin or '—' }}</div>{% endif %}
+                        </div>
+                        <div>
+                            <strong style="display:block;font-size:12px;color:#334155;">Remark by User · {{ i.full_name or i.username or 'User' }}</strong>
+                            {% if user.role != 'admin' %}
+                            <input form="payment-form-{{ i.id }}" type="text" name="remark" value="{{ i.remark_user or '' }}" maxlength="2000" placeholder="Your remark" aria-label="Your remark for {{ i.invoice_no }}" style="width:100%;min-width:190px;padding:7px;border:1px solid #cbd5e1;border-radius:6px;">
+                            {% else %}<div>{{ i.remark_user or '—' }}</div>{% endif %}
+                        </div>
                     </td>
-                    <td>
-                        {% if user.role == 'admin' %}
-                        <select form="payment-form-{{ i.id }}" name="payment_status" aria-label="Payment status for {{ i.invoice_no }}" style="width:100%;min-width:110px;padding:7px;border:1px solid #cbd5e1;border-radius:6px;">
-                            <option value="Due" {% if (i.payment_status or 'Due') == 'Due' %}selected{% endif %}>Due</option>
-                            <option value="Not Due" {% if i.payment_status == 'Not Due' %}selected{% endif %}>Not Due</option>
-                            <option value="Received" {% if i.payment_status == 'Received' %}selected{% endif %}>Received</option>
-                        </select>
-                        {% else %}{{ i.payment_status or 'Due' }}{% endif %}
+                    <td style="min-width:220px;">
+                        <div style="margin-bottom:9px;">
+                            <strong style="display:block;font-size:12px;color:#334155;">Payment Status by Admin</strong>
+                            {% if user.role == 'admin' %}
+                            <select form="payment-form-{{ i.id }}" name="payment_status" aria-label="Admin payment status for {{ i.invoice_no }}" style="width:100%;min-width:130px;padding:7px;border:1px solid #cbd5e1;border-radius:6px;">
+                                <option value="Due" {% if (i.payment_status_admin or 'Due') == 'Due' %}selected{% endif %}>Due</option>
+                                <option value="Not Due" {% if i.payment_status_admin == 'Not Due' %}selected{% endif %}>Not Due</option>
+                                <option value="Received" {% if i.payment_status_admin == 'Received' %}selected{% endif %}>Received</option>
+                            </select>
+                            {% else %}<div>{{ i.payment_status_admin or 'Due' }}</div>{% endif %}
+                        </div>
+                        <div>
+                            <strong style="display:block;font-size:12px;color:#334155;">Payment Status by User</strong>
+                            {% if user.role != 'admin' %}
+                            <select form="payment-form-{{ i.id }}" name="payment_status" aria-label="User payment status for {{ i.invoice_no }}" style="width:100%;min-width:130px;padding:7px;border:1px solid #cbd5e1;border-radius:6px;">
+                                <option value="Due" {% if (i.payment_status_user or 'Due') == 'Due' %}selected{% endif %}>Due</option>
+                                <option value="Not Due" {% if i.payment_status_user == 'Not Due' %}selected{% endif %}>Not Due</option>
+                                <option value="Received" {% if i.payment_status_user == 'Received' %}selected{% endif %}>Received</option>
+                            </select>
+                            {% else %}<div>{{ i.payment_status_user or 'Due' }}</div>{% endif %}
+                        </div>
                     </td>
                     <td>{{ i.status }}</td>
-                    <td style="white-space:nowrap;"><a href="/invoice/{{ i.id }}" target="_blank" rel="noopener noreferrer">View / Print</a>{% if user.role == 'admin' %}<form id="payment-form-{{ i.id }}" method="post" action="/invoices/{{ i.id }}/payment-details" style="display:inline-block;margin:4px 4px 0 0"><button type="submit" style="padding:6px 9px;">Save</button></form><form method="post" action="/invoices/{{ i.id }}/delete" style="display:inline;margin-left:4px" onsubmit="return confirm('Permanently delete invoice {{ i.invoice_no }}? This cannot be undone.');"><button type="submit" class="secondary" style="background:#b91c1c;color:white;padding:6px 9px">Delete</button></form>{% endif %}</td>
+                    <td style="white-space:nowrap;">
+                        <a href="/invoice/{{ i.id }}" target="_blank" rel="noopener noreferrer">View / Print</a>
+                        <form id="payment-form-{{ i.id }}" method="post" action="/invoices/{{ i.id }}/payment-details" style="margin:6px 4px 0 0"><button type="submit" style="padding:6px 9px;">Save My Updates</button></form>
+                        {% if user.role == 'admin' %}<form method="post" action="/invoices/{{ i.id }}/delete" style="display:inline;margin-left:4px" onsubmit="return confirm('Permanently delete invoice {{ i.invoice_no }}? This cannot be undone.');"><button type="submit" class="secondary" style="background:#b91c1c;color:white;padding:6px 9px">Delete</button></form>{% endif %}
+                    </td>
                 </tr>
             {% else %}<tr><td colspan="11">No invoices yet.</td></tr>{% endfor %}
             </tbody>
