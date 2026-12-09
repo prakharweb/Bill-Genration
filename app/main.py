@@ -293,6 +293,24 @@ def init_db():
             c.execute("ALTER TABLE invoices ADD COLUMN remark TEXT DEFAULT ''")
         if "payment_status" not in invoice_columns:
             c.execute("ALTER TABLE invoices ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'Due'")
+        collaboration_columns = {
+            "remark_admin": "TEXT DEFAULT ''",
+            "remark_user": "TEXT DEFAULT ''",
+            "payment_status_admin": "TEXT",
+            "payment_status_user": "TEXT NOT NULL DEFAULT 'Due'",
+            "remark_admin_by": "INTEGER",
+            "remark_user_by": "INTEGER",
+        }
+        for column_name, column_type in collaboration_columns.items():
+            if column_name not in invoice_columns:
+                c.execute(f"ALTER TABLE invoices ADD COLUMN {column_name} {column_type}")
+
+        # Keep existing admin-entered values visible after upgrading.
+        c.execute("""
+            UPDATE invoices
+            SET remark_admin = COALESCE(NULLIF(remark_admin, ''), remark, ''),
+                payment_status_admin = COALESCE(NULLIF(payment_status_admin, ''), payment_status, 'Due')
+        """)
         invoice_gst_columns = {
             "invoice_type": "TEXT NOT NULL DEFAULT 'Non-GST'",
             "client_gstin": "TEXT",
@@ -442,10 +460,14 @@ def home(request: Request):
                     i.*,
                     s.name AS seller_name,
                     u.username,
-                    u.full_name
+                    u.full_name,
+                    admin_editor.full_name AS remark_admin_by_name,
+                    user_editor.full_name AS remark_user_by_name
                 FROM invoices i
                 LEFT JOIN sellers s ON s.id = i.seller_id
                 LEFT JOIN users u ON u.id = i.created_by
+                LEFT JOIN users admin_editor ON admin_editor.id = i.remark_admin_by
+                LEFT JOIN users user_editor ON user_editor.id = i.remark_user_by
                 ORDER BY i.id DESC
             """).fetchall()
 
@@ -467,10 +489,14 @@ def home(request: Request):
                     i.*,
                     s.name AS seller_name,
                     u.username,
-                    u.full_name
+                    u.full_name,
+                    admin_editor.full_name AS remark_admin_by_name,
+                    user_editor.full_name AS remark_user_by_name
                 FROM invoices i
                 LEFT JOIN sellers s ON s.id = i.seller_id
                 LEFT JOIN users u ON u.id = i.created_by
+                LEFT JOIN users admin_editor ON admin_editor.id = i.remark_admin_by
+                LEFT JOIN users user_editor ON user_editor.id = i.remark_user_by
                 WHERE i.created_by = ?
                 ORDER BY i.id DESC
             """, (user["id"],)).fetchall()
@@ -1067,21 +1093,36 @@ def update_invoice_payment_details(
     payment_status: str = Form("Due"),
     user=Depends(require_user),
 ):
-    """Allow admins to update invoice remarks and payment status."""
-    admin_only(user)
+    """Admins and invoice owners can independently update their own remark/payment status."""
     allowed_statuses = {"Due", "Not Due", "Received"}
     if payment_status not in allowed_statuses:
         raise HTTPException(status_code=400, detail="Invalid payment status")
 
     remark = remark.strip()[:2000]
     with connect() as c:
-        invoice = c.execute("SELECT id FROM invoices WHERE id = ?", (iid,)).fetchone()
+        invoice = c.execute(
+            "SELECT id, created_by FROM invoices WHERE id = ?", (iid,)
+        ).fetchone()
         if not invoice:
             raise HTTPException(status_code=404, detail="Invoice not found")
-        c.execute(
-            "UPDATE invoices SET remark = ?, payment_status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-            (remark, payment_status, iid),
-        )
+
+        if user["role"] == "admin":
+            c.execute("""
+                UPDATE invoices
+                SET remark_admin = ?, payment_status_admin = ?,
+                    remark_admin_by = ?, remark = ?, payment_status = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            """, (remark, payment_status, user["id"], remark, payment_status, iid))
+        else:
+            if invoice["created_by"] != user["id"]:
+                raise HTTPException(status_code=403, detail="You can update only your own invoices")
+            c.execute("""
+                UPDATE invoices
+                SET remark_user = ?, payment_status_user = ?,
+                    remark_user_by = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            """, (remark, payment_status, user["id"], iid))
         c.commit()
     return RedirectResponse("/#invoices", status_code=303)
 
