@@ -888,11 +888,13 @@ def edit_seller(
     phone: str = Form(""),
     state: str = Form("Uttar Pradesh"),
     gstin: str = Form(""),
+    active: str = Form("0"),
     qr_file: UploadFile | None = File(None),
     logo_file: UploadFile | None = File(None),
     user=Depends(require_user)
 ):
     admin_only(user)
+    is_active = 1 if active == "1" else 0
     if state not in INDIAN_STATES:
         raise HTTPException(400, "Select a valid seller state")
     gstin = gstin.strip().upper()
@@ -906,10 +908,12 @@ def edit_seller(
         company_logo = save_qr_upload(logo_file) or existing["company_logo"]
         c.execute("""
             UPDATE sellers SET name=?, address=?, bank_account=?, bank_name=?,
-                ifsc=?, pan=?, msme=?, email=?, phone=?, state=?, gstin=?, qr_code=?, company_logo=?
+                ifsc=?, pan=?, msme=?, email=?, phone=?, state=?, gstin=?, qr_code=?, company_logo=?,
+                active=?
             WHERE id=?
         """, (name.strip(), address, bank_account, bank_name, ifsc, pan,
-              msme, email, phone, state, gstin.strip().upper(), qr_code, company_logo, seller_id))
+              msme, email, phone, state, gstin.strip().upper(), qr_code, company_logo,
+              is_active, seller_id))
         c.commit()
     return RedirectResponse("/#seller-profiles", status_code=303)
 
