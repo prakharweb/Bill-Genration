@@ -89,7 +89,7 @@
             <label>Invoice Type<select name="invoice_type" id="invoice-type"><option value="Non-GST">Non-GST Invoice</option><option value="GST">GST Invoice</option></select></label>
             <label>Voucher No.<input name="invoice_no" placeholder="Leave blank for automatic number"></label>
             <label>Invoice Date<input type="date" name="invoice_date" value="{{ today }}" required></label>
-            <label>Seller Profile<select name="seller_id" id="invoice-seller-select" required><option value="">Select Seller</option>{% for s in sellers %}{% if s.active %}<option value="{{ s.id }}">{{ s.name }}</option>{% endif %}{% endfor %}</select></label>
+            <label>Seller Profile<select name="seller_id" id="invoice-seller-select" required {% if not sellers|selectattr('active')|list %}disabled{% endif %}><option value="">{% if sellers|selectattr('active')|list %}Select Seller{% else %}No active seller available{% endif %}</option>{% for s in sellers %}{% if s.active %}<option value="{{ s.id }}">{{ s.name }}</option>{% endif %}{% endfor %}</select></label>
             <label>Client / Hospital Name<input name="client_name" required></label>
             <label class="wide">Client Address<textarea name="client_address"></textarea></label>
             <div id="gst-client-fields" class="wide gst-fields" hidden>
@@ -148,6 +148,10 @@
                     <label>Phone<input name="phone" value="{{ s.phone or '' }}"></label>
                     <label>Supplier State<select name="state" required>{% for st in indian_states %}<option value="{{ st }}" {% if (s.state or 'Uttar Pradesh') == st %}selected{% endif %}>{{ st }}</option>{% endfor %}</select></label>
                     <label>Supplier GSTIN<input name="gstin" maxlength="15" value="{{ s.gstin or '' }}"></label>
+                    <label class="wide" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #d7e0ea;border-radius:8px;background:#f8fafc;">
+                        <input type="checkbox" name="active" value="1" {% if s.active %}checked{% endif %} style="width:18px;height:18px;">
+                        <span><strong>Enable this seller for new invoices</strong><small style="display:block;color:#64748b;">Uncheck to disable this seller. It will disappear from the Create Invoice seller list. Existing invoices remain unchanged.</small></span>
+                    </label>
                     {% if s.company_logo %}<div class="wide"><p>Current company logo:</p><img src="{{ s.company_logo }}" alt="Company logo" style="max-width:180px;max-height:100px;object-fit:contain"></div>{% endif %}
                     <label class="wide">Replace Company Logo (leave blank to keep current)<input type="file" name="logo_file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"></label>
                     {% if s.qr_code %}<div class="wide"><p>Current QR code:</p><img src="{{ s.qr_code }}" alt="Seller QR code" style="max-width:160px;max-height:160px;object-fit:contain"></div>{% endif %}
